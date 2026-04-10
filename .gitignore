@@ -1,0 +1,128 @@
+# ============================================================================
+# SIMAC - Sistema de Homogenización Climática
+# .gitignore - Configuración de versionado
+# ============================================================================
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Archivos de configuración sensibles (NUNCA subir al repo)
+# ─────────────────────────────────────────────────────────────────────────────
+.env                 # Variables de entorno con credenciales (PRODUCCIÓN)
+.env.local          # Variables de entorno locales
+.env.*.local         # Variantes locales adicionales
+*.pem                # Certificados y claves privadas
+*.key                # Claves SSH/TLS
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Documentación de referencia (excluir del repo - mantener solo local)
+# ─────────────────────────────────────────────────────────────────────────────
+*.pdf                # PDFs de la prueba técnica/documentación original
+Prueba_tecnica_front-back.pdf
+
+BEST_PRACTICES.md
+COMMIT_PLAN.md
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Python - Entornos virtuales y dependencias
+# ─────────────────────────────────────────────────────────────────────────────
+__pycache__/         # Archivos bytecode de Python
+*.py[cod]            # Compilados Python
+*$py.class           # Clases Java generadas
+
+# Virtual Environment
+.venv/                # venv standard
+venv/                 # alternativa common
+ENV/                  # virtualenv wrapper
+env/                  # another alternative
+
+# Installed packages (se reconstruyen con pip install -r requirements.txt)
+*.egg-info/           # Egg metadata
+dist/                 # Build outputs
+build/                # Build directory
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Node.js - Dependencias y builds
+# ─────────────────────────────────────────────────────────────────────────────
+node_modules/        # Dependencias npm (se reconstruyen con npm install)
+npm-debug.log*       # Logs de npm
+yarn-debug.log*      # Logs de yarn
+yarn-error.log*      # Errores de yarn
+
+# Build outputs
+.DS_Store            # macOS
+dist/                # Build de producción
+.next/               # Next.js build
+out/                 # Next.js output
+
+# Testing
+coverage/           # Coverage reports
+.nyc_output/         # NYC coverage
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Docker - Volúmenes y datos persistentes (fuera del repo)
+# ─────────────────────────────────────────────────────────────────────────────
+# Named volumes (se gestionan por Docker, no versionar datos)
+volumes/
+*.vol                # Archivos de volumen Docker
+
+# Database data
+*.sql                # Dumps de base de datos
+*.dump               # Backups de PostgreSQL
+pg_data/             # Datos de PostgreSQL
+
+# ─────────────────────────────────────────────────────────────────────────────
+# IDEs y Editores
+# ─────────────────────────────────────────────────────────────────────────────
+.idea/               # JetBrains IDE
+.vscode/             # VS Code
+*.swp                # Vim swap
+*.swo                # Vim swap
+*~
+.DS_Store            # macOS
+Thumbs.db            # Windows
+
+# Custom editor directories
+.idea/
+.vscode/
+.settings/           # Eclipse
+.project             # Eclipse
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Logs y archivos temporales
+# ─────────────────────────────────────────────────────────────────────────────
+*.log                # Archivos de log
+logs/                # Directorios de logs
+*.tmp                # Temporales
+*.temp               # Temporales
+.cache/              # Cachés varios
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Alembic - Migraciones de base de datos (opcional)
+# ─────────────────────────────────────────────────────────────────────────────
+# Comment out if you want to version your migrations
+# alembic/versions/*.py
+# !alembic/versions/.gitkeep
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Archivos de documentación del proyecto (SÍ versionar)
+# ─────────────────────────────────────────────────────────────────────────────
+# NOTA: Los siguientes archivos SÍ deben versionarse:
+# - README.md          (documentación principal)
+# - COMMIT_PLAN.md     (plan de commits del equipo)
+# - BEST_PRACTICES.md (guía de buenas prácticas)
+# - LICENSE           (licencia del proyecto)
+# - docker-compose.yml (orquestación del proyecto)
+# - .env.example      (plantilla de configuración)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Git
+# ─────────────────────────────────────────────────────────────────────────────
+.git/                # Directorio Git (nunca modificar a mano)
+.gitignore          # Este archivo
+.gitattributes      # Atributos Git
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Misc
+# ─────────────────────────────────────────────────────────────────────────────
+*.bak                # Backups
+*.orig               # Original files from merges
+*_backup_*          # Archivos de backup
