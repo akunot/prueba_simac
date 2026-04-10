@@ -58,7 +58,7 @@ async def homogenize(
         nd_count=nd_count,
         original_records=original_records,
         processed_records=processed_records,
-        metadata=None,
+        calculation_metadata=None,
     )
 
     # Add to database and commit

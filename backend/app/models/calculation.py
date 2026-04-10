@@ -72,7 +72,7 @@ class Calculation(Base):
     )
 
     # Optional metadata
-    metadata: Mapped[dict[str, Any] | None] = mapped_column(
+    calculation_metadata: Mapped[dict[str, Any] | None] = mapped_column(
         JSON,
         nullable=True,
     )
@@ -80,7 +80,6 @@ class Calculation(Base):
     # Indexes for common queries
     __table_args__ = (
         Index("ix_calculations_station_processed", "station_id", "processed_at"),
-        Index("ix_calculations_processed_desc", "processed_at.desc"),
     )
 
     def __repr__(self) -> str:

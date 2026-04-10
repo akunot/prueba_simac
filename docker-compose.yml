@@ -63,7 +63,7 @@ services:
   # ─────────────────────────────────────────────────────────────────────────────
   frontend:
     build:
-      context: ./frontend
+      context: ./frontend_simac
       dockerfile: Dockerfile
     container_name: simac-frontend
     restart: unless-stopped
@@ -74,7 +74,7 @@ services:
     ports:
       - "80:80"
     volumes:
-      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend_simac/nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Named Volumes
