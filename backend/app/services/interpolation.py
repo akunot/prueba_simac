@@ -135,7 +135,7 @@ def generate_five_minute_grid(
         List of datetime objects at 5-minute intervals
     """
     grid: list[datetime] = []
-    current = _align_to_five_minutes(start)
+    current = _align_down_to_five_minutes(start)
     while current <= end:
         grid.append(current)
         current += FIVE_MINUTE_INTERVAL
@@ -158,6 +158,19 @@ def _align_to_five_minutes(dt: datetime) -> datetime:
         minutes = 0
         return dt.replace(hour=hours % 24, minute=0, second=0, microsecond=0)
     return dt.replace(minute=minutes, second=0, microsecond=0)
+
+
+def _align_down_to_five_minutes(dt: datetime) -> datetime:
+    """
+    Round a datetime down to the previous five-minute mark.
+
+    Args:
+        dt: Datetime to align
+
+    Returns:
+        Datetime rounded down to previous 5-minute boundary
+    """
+    return dt.replace(minute=(dt.minute // 5) * 5, second=0, microsecond=0)
 
 
 def find_previous_record(
