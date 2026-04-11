@@ -167,7 +167,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ### Frontend (React)
 
 ```bash
-cd frontend
+cd frontend_simac
 
 # Instalar dependencias
 npm install
@@ -226,7 +226,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./frontend_simac
       dockerfile: Dockerfile
     container_name: simac-frontend
     restart: unless-stopped
