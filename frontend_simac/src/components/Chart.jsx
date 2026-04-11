@@ -72,6 +72,8 @@ export default function Chart({ data = [] }) {
                   borderRadius: '8px',
                   color: '#ffffff'
                 }}
+                labelStyle={{ color: '#ffffff', fontSize: 12, fontWeight: 600 }}
+                itemStyle={{ color: '#ffffff', fontSize: 12 }}
                 formatter={(value, name, props) => {
                   if (props.payload.isND) return ['Sin datos', 'ND'];
                   return [`${value}°C`, 'Temperatura'];

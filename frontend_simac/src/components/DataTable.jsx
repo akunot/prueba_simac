@@ -1,4 +1,5 @@
-import { Download } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 const columns = [
   { key: 'fecha', label: 'Fecha', width: 'w-[98px]' },
@@ -22,6 +23,104 @@ function formatValue(key, value) {
   return value ?? '-';
 }
 
+function escapeCsvValue(value) {
+  if (value === null || value === undefined) return '';
+  const text = String(value);
+  if (/[\n",]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+  return text;
+}
+
+function downloadReport(data) {
+  if (!data || data.length === 0) return;
+
+  const headers = columns.map((column) => column.label);
+  const rows = data.map((row) =>
+    columns.map((column) => escapeCsvValue(row[column.key]))
+  );
+
+  const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'simac-reporte.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function downloadPdfReport(data) {
+  if (!data || data.length === 0) return;
+
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+  const margin = 40;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const lineHeight = 18;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.text('SIMAC — Informe de Homogenización', margin, margin + 10);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor('#4b5563');
+  doc.text(`Registros procesados: ${data.length}`, margin, margin + 30);
+  doc.text(`Generado: ${new Date().toLocaleString()}`, margin, margin + 45);
+
+  const tableTop = margin + 65;
+  const columnWidths = [70, 58, 58, 62, 62, 54, 66, 58, 70, 70, 70, 74];
+  const startX = margin;
+  let currentY = tableTop;
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor('#111827');
+
+  let currentX = startX;
+  columns.forEach((column, index) => {
+    doc.text(column.label, currentX, currentY);
+    currentX += columnWidths[index] || 60;
+  });
+
+  currentY += lineHeight;
+  doc.setDrawColor(220);
+  doc.line(startX, currentY - 12, pageWidth - margin, currentY - 12);
+  doc.setFont('helvetica', 'normal');
+
+  data.forEach((row) => {
+    if (currentY > pageHeight - margin) {
+      doc.addPage();
+      currentY = margin + 40;
+      currentX = startX;
+      doc.setFont('helvetica', 'bold');
+      columns.forEach((column, index) => {
+        doc.text(column.label, currentX, currentY);
+        currentX += columnWidths[index] || 60;
+      });
+      currentY += lineHeight;
+      doc.setDrawColor(220);
+      doc.line(startX, currentY - 12, pageWidth - margin, currentY - 12);
+      doc.setFont('helvetica', 'normal');
+    }
+
+    currentX = startX;
+    columns.forEach((column, index) => {
+      const value = formatValue(column.key, row[column.key]);
+      const text = typeof value === 'string' ? value : String(value);
+      const wrapped = doc.splitTextToSize(text, columnWidths[index] - 4);
+      doc.text(wrapped, currentX, currentY);
+      currentX += columnWidths[index] || 60;
+    });
+    currentY += lineHeight;
+  });
+
+  doc.save('simac-reporte.pdf');
+}
+
 export default function DataTable({ data = [] }) {
   return (
     <section className="bg-white rounded-xl editorial-shadow overflow-hidden border border-surface-container">
@@ -29,11 +128,36 @@ export default function DataTable({ data = [] }) {
         <div>
           <h3 className="text-lg font-bold font-headline text-primary">Datos Procesados</h3>
           <p className="text-sm text-on-surface-variant mt-1">Resultados detallados del proceso de homogenización.</p>
+          <p className="text-sm text-on-surface-variant mt-1">Registros: {data.length}</p>
         </div>
-        <button className="inline-flex items-center gap-2 rounded-full border border-surface-container px-4 py-2 text-sm font-semibold text-primary-fixed-dim transition hover:border-secondary hover:text-primary">
-          <Download className="w-4 h-4" />
-          Exportar reporte
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={data.length === 0}
+            onClick={() => downloadReport(data)}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+              data.length === 0
+                ? 'border-surface-container text-on-surface-variant cursor-not-allowed bg-surface'
+                : 'border-surface-container text-primary-fixed-dim hover:border-secondary hover:text-primary'
+            }`}
+          >
+            <Download className="w-4 h-4" />
+            CSV
+          </button>
+          <button
+            type="button"
+            disabled={data.length === 0}
+            onClick={() => downloadPdfReport(data)}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+              data.length === 0
+                ? 'border-surface-container text-on-surface-variant cursor-not-allowed bg-surface'
+                : 'border-surface-container text-secondary hover:border-secondary hover:text-secondary'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            PDF
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto">
@@ -53,7 +177,7 @@ export default function DataTable({ data = [] }) {
           <tbody className="divide-y divide-surface-container-low text-sm text-on-surface-variant">
             {data.length > 0 ? (
               data.map((row, index) => (
-                <tr key={index} className="hover:bg-surface-container-lowest transition-colors group">
+                <tr key={index} className="hover:bg-surface-container-low transition-colors group text-on-surface">
                   {columns.map((column) => (
                     <td
                       key={column.key}
