@@ -5,7 +5,7 @@ Loads settings from environment variables using Pydantic BaseSettings.
 """
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     # Database configuration
     database_url: str = Field(
-        default="postgresql+asyncpg://simac_user:simac_secret@db:5432/smac_db",
+        default="postgresql+asyncpg://simac_user:simac_secret@db:5432/simac_db",
         description="Async database connection string",
     )
     postgres_host: str = Field(default="db", description="PostgreSQL host")
@@ -30,12 +30,21 @@ class Settings(BaseSettings):
     postgres_db: str = Field(default="simac_db", description="PostgreSQL database name")
 
     # API configuration
-    allowed_origins: list[str] = Field(
-        default=["http://localhost", "http://localhost:80"],
-        description="CORS allowed origins",
+    allowed_origins: str = Field(
+        default="http://localhost,http://localhost:80",
+        description="CORS allowed origins (comma-separated)",
     )
     api_prefix: str = Field(default="/api/v1", description="API prefix for routes")
     debug: bool = Field(default=False, description="Debug mode flag")
+
+    @model_validator(mode="after")
+    def parse_allowed_origins(self):
+        """Parse comma-separated origins string into a list."""
+        if isinstance(self.allowed_origins, str):
+            self.allowed_origins = [
+                origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()
+            ]
+        return self
 
 
 @lru_cache

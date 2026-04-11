@@ -14,10 +14,18 @@ export default function Dropzone({ onFileUpload }) {
     try {
       const text = await file.text();
       let records;
+      let stationId = 'default-station';
       
       if (file.name.endsWith('.json')) {
         const data = JSON.parse(text);
-        records = Array.isArray(data) ? data : data.records || [];
+        // Try different possible field names for records
+        records = Array.isArray(data) ? data : data.datos || data.records || data.data || [];
+        // Extract station ID if available
+        if (data.estacion) {
+          stationId = data.estacion;
+        } else if (data.station_id) {
+          stationId = data.station_id;
+        }
       } else if (file.name.endsWith('.csv')) {
         // Simple CSV parser
         const lines = text.trim().split('\n');
@@ -34,8 +42,12 @@ export default function Dropzone({ onFileUpload }) {
         throw new Error('Formato no soportado');
       }
       
+      if (records.length === 0) {
+        throw new Error('No se encontraron registros en el archivo');
+      }
+      
       // Send to backend
-      const result = await homogenizeData('default-station', records);
+      const result = await homogenizeData(stationId, records);
       setMessage({ type: 'success', text: `Procesado: ${result.results?.length || 0} registros` });
       
       if (onFileUpload) {

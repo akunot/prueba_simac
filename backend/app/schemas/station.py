@@ -30,32 +30,34 @@ class StationRecord(BaseModel):
     All numeric fields can contain a float value or "ND" (no data).
     """
 
-    model_config = {"str_strip_whitespace": True}
+    model_config = {"str_strip_whitespace": True, "populate_by_name": True}
 
-    fecha: str = Field(..., description="Date in MM/DD/YYYY format", examples=["11/5/2015"])
-    hora: str = Field(..., description="Time in HH:MM:SS format", examples=["19:36:21"])
+    fecha: str = Field(..., alias="Fecha", description="Date in MM/DD/YYYY format", examples=["11/5/2015"])
+    hora: str = Field(..., alias="Hora", description="Time in HH:MM:SS format", examples=["19:36:21"])
     temp: NullableFloat = Field(..., description="Temperature (°C)")
     vel_viento: NullableFloat = Field(..., description="Wind speed (m/s)")
     dir_viento: NullableFloat = Field(..., description="Wind direction (degrees)")
-    dir_viento_rosa: str = Field(..., description="Wind rose direction (e.g. SSE)", examples=["S"])
+    dir_viento_rosa: str = Field(None, alias="dir_rosa", description="Wind rose direction (e.g. SSE)", examples=["S"])
     presion: NullableFloat = Field(..., description="Atmospheric pressure (hPa)")
     humedad: NullableFloat = Field(..., description="Relative humidity (%)")
     ppt_cincom: NullableFloat = Field(..., description="5-minute precipitation (mm)")
     rad_solar: NullableFloat = Field(..., description="Solar radiation (W/m²)")
     evt_cincom: NullableFloat = Field(..., description="5-minute evapotranspiration (mm)")
 
-    @field_validator("dir_viento_rosa")
+    @field_validator("dir_viento_rosa", mode="before")
     @classmethod
-    def validate_wind_rose(cls, v: str) -> str:
+    def validate_wind_rose(cls, v):
         """Validate wind rose direction."""
+        if v is None:
+            return None
         VALID_DIRECTIONS = {
             "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
             "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO",
             "ND",
         }
-        if v.upper() not in VALID_DIRECTIONS:
+        if isinstance(v, str) and v.upper() not in VALID_DIRECTIONS:
             raise ValueError(f"'{v}' is not a valid wind rose direction")
-        return v.upper()
+        return v.upper() if isinstance(v, str) else v
 
     def has_data(self, field: str) -> bool:
         """Return True if the field contains actual data (not ND)."""

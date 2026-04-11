@@ -87,3 +87,7 @@ logs/
 *.bak
 *.orig
 *_backup_*
+
+# Lineamientos
+BEST_PRACTICES.md
+COMMIT_PLAN.md

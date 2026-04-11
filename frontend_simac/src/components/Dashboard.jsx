@@ -1,84 +1,51 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import Dropzone from './Dropzone';
-import StatsCard from './StatsCard';
 import Chart from './Chart';
 import DataTable from './DataTable';
-import { getHistory } from '../services/api';
 
 export default function Dashboard() {
-  const [stats, setStats] = useState({
-    totalRecords: 0,
-    totalIntervals: 0,
-    ndPercentage: 0,
-  });
-  const [historyData, setHistoryData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [processedData, setProcessedData] = useState(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const result = await getHistory(10, 0);
-        setHistoryData(result.items || []);
-        
-        // Calculate stats from history
-        const totalRecords = result.items?.reduce((acc, item) => acc + item.record_count, 0) || 0;
-        const totalNd = result.items?.reduce((acc, item) => acc + item.nd_count, 0) || 0;
-        const ndPercentage = totalRecords > 0 ? ((totalNd / totalRecords) * 100).toFixed(1) : 0;
-        
-        setStats({
-          totalRecords,
-          totalIntervals: result.total || 0,
-          ndPercentage,
-        });
-      } catch (error) {
-        console.error('Error fetching history:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    fetchData();
+  const handleFileUpload = useCallback((result) => {
+    setProcessedData(result);
   }, []);
 
   return (
     <>
-      {/* Asymmetric Bento Header */}
       <section className="grid grid-cols-12 gap-6">
-        {/* Dropzone: The Input Core */}
-        <Dropzone />
-        
-        {/* KPI Cluster: The Narrative */}
-        <div className="col-span-12 lg:col-span-5 grid grid-cols-1 gap-4">
-          <StatsCard
-            title="Registros Procesados"
-            value={stats.totalRecords.toLocaleString() || '0'}
-            change="+12.3%"
-            changeType="positive"
-            subtitle="vs. periodo anterior"
-            variant="primary"
-          />
-          <StatsCard
-            title="Registros en Historial"
-            value={stats.totalIntervals.toLocaleString() || '0'}
-            subtitle="total de homogenizaciones"
-            variant="secondary"
-          />
-          <StatsCard
-            title="% de Datos ND"
-            value={`${stats.ndPercentage}%`}
-            change={parseFloat(stats.ndPercentage) < 5 ? 'Estable' : 'Alto'}
-            changeType="neutral"
-            subtitle={parseFloat(stats.ndPercentage) < 5 ? 'dentro del margen' : 'revisar'}
-            variant="error"
-          />
+        <div className="col-span-12 lg:col-span-8">
+          <Dropzone onFileUpload={handleFileUpload} />
+        </div>
+
+        <div className="col-span-12 lg:col-span-4 space-y-6">
+          <div className="rounded-[28px] border border-surface-container bg-white p-6 shadow-editorial">
+            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-secondary">Guía rápida</p>
+            <h2 className="mt-3 text-xl font-bold text-primary">Proceso simplificado</h2>
+            <p className="mt-3 text-sm leading-6 text-on-surface-variant">
+              Arrastra tu archivo JSON o CSV, espera a que termine el procesamiento y revisa los resultados en la gráfica y la tabla detallada.
+            </p>
+          </div>
+          <div className="rounded-[28px] border border-surface-container bg-white p-6 shadow-editorial">
+            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-secondary">Consejos</p>
+            <ul className="mt-3 space-y-3 text-sm text-on-surface-variant">
+              <li>• Formatos admitidos: JSON y CSV.</li>
+              <li>• El archivo debe contener registros por estación.</li>
+              <li>• La tabla mostrará fechas, horas y valores homogenizados.</li>
+            </ul>
+          </div>
         </div>
       </section>
 
-      {/* Interactive Visualization Section */}
-      <Chart data={historyData} />
-
-      {/* Modern Data Table */}
-      <DataTable data={historyData} />
+      {processedData?.results && processedData.results.length > 0 ? (
+        <section className="space-y-6">
+          <Chart data={processedData.results} />
+          <DataTable data={processedData.results} />
+        </section>
+      ) : (
+        <section className="rounded-[28px] border border-dashed border-surface-container bg-white/70 p-8 text-center text-sm text-on-surface-variant shadow-editorial">
+          Carga un archivo para ver la grafica de homogenización y la tabla de resultados.
+        </section>
+      )}
     </>
   );
 }

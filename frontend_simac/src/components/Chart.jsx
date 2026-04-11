@@ -1,12 +1,26 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 export default function Chart({ data = [] }) {
-  // Transform history data to chart format
-  const chartData = data.map((item, index) => ({
-    time: new Date(item.processed_at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }),
-    original: item.record_count,
-    homogenized: item.record_count - item.nd_count,
-  })).reverse();
+  // Transform processed data to chart format using fecha and hora fields
+  const chartData = data.map((item) => {
+    // Format time label from hora field
+    const timeLabel = item.hora ? item.hora.substring(0, 5) : ''; // HH:MM
+    return {
+      time: timeLabel,
+      temp: typeof item.temp === 'number' ? item.temp : null,
+      isND: item.temp === 'ND' || item.method === 'nd',
+      method: item.method,
+    };
+  });
+
+  // Calculate temperature range
+  const validTemps = data.filter(d => typeof d.temp === 'number').map(d => d.temp);
+  const minTemp = validTemps.length > 0 ? Math.floor(Math.min(...validTemps)) : 0;
+  const maxTemp = validTemps.length > 0 ? Math.ceil(Math.max(...validTemps)) : 30;
+
+  // Get first and last time for range
+  const firstTime = chartData[0]?.time || '';
+  const lastTime = chartData[chartData.length - 1]?.time || '';
 
   return (
     <section className="bg-white rounded-xl p-8 editorial-shadow overflow-hidden">
@@ -16,36 +30,40 @@ export default function Chart({ data = [] }) {
             Visualización de Homogenización
           </h3>
           <p className="text-sm text-on-surface-variant font-body">
-            Comparativa en tiempo real de la serie original y el resultado procesado.
+            Datos homogenizados cada 5 minutos - Rango: {firstTime} a {lastTime}
           </p>
         </div>
         <div className="flex gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full border-2 border-primary"></div>
-            <span className="text-xs font-medium text-primary">Serie Original</span>
+            <div className="w-3 h-3 rounded-full bg-primary"></div>
+            <span className="text-xs font-medium text-primary">Temperatura</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-secondary"></div>
-            <span className="text-xs font-medium text-secondary">Serie Homogenizada</span>
+            <div className="w-3 h-3 rounded-full bg-error"></div>
+            <span className="text-xs font-medium text-error">Sin datos (ND)</span>
           </div>
         </div>
       </div>
       
-      <div className="h-64 w-full mb-4">
+      <div className="h-80 w-full mb-4">
         {chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
+            <LineChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 10 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#c4c6cf" opacity={0.3} />
               <XAxis 
                 dataKey="time" 
-                tick={{ fontSize: 10, fill: '#43474e' }} 
-                tickLine={false}
+                tick={{ fontSize: 11, fill: '#43474e' }} 
+                tickLine={true}
                 axisLine={{ stroke: '#c4c6cf' }}
+                interval="preserveStartEnd"
               />
               <YAxis 
-                tick={{ fontSize: 10, fill: '#43474e' }} 
-                tickLine={false}
+                domain={[minTemp - 2, maxTemp + 2]}
+                tick={{ fontSize: 11, fill: '#43474e' }} 
+                tickLine={true}
                 axisLine={{ stroke: '#c4c6cf' }}
+                tickFormatter={(value) => `${value}°C`}
+                label={{ value: 'Temperatura (°C)', angle: -90, position: 'insideLeft', fill: '#43474e' }}
               />
               <Tooltip 
                 contentStyle={{ 
@@ -54,23 +72,27 @@ export default function Chart({ data = [] }) {
                   borderRadius: '8px',
                   color: '#ffffff'
                 }}
+                formatter={(value, name, props) => {
+                  if (props.payload.isND) return ['Sin datos', 'ND'];
+                  return [`${value}°C`, 'Temperatura'];
+                }}
+                labelFormatter={(label) => `Hora: ${label}`}
               />
+              <Legend />
               <Line
                 type="monotone"
-                dataKey="original"
+                dataKey="temp"
                 stroke="#002045"
                 strokeWidth={2}
-                strokeDasharray="4 4"
-                dot={false}
-                name="Serie Original"
-              />
-              <Line
-                type="monotone"
-                dataKey="homogenized"
-                stroke="#2c694e"
-                strokeWidth={3}
-                dot={false}
-                name="Serie Homogenizada"
+                dot={(props) => {
+                  const { cx, cy, payload } = props;
+                  if (payload.isND) {
+                    return <circle key={`dot-${cx}`} cx={cx} cy={cy} r={4} fill="#dc2626" strokeWidth={0} />;
+                  }
+                  return <circle key={`dot-${cx}`} cx={cx} cy={cy} r={3} fill="#002045" strokeWidth={0} />;
+                }}
+                connectNulls={false}
+                name="Temperatura"
               />
             </LineChart>
           </ResponsiveContainer>
@@ -81,12 +103,8 @@ export default function Chart({ data = [] }) {
         )}
       </div>
       
-      <div className="flex justify-between px-2">
-        <span className="text-[10px] text-on-surface-variant font-label uppercase">00:00</span>
-        <span className="text-[10px] text-on-surface-variant font-label uppercase">06:00</span>
-        <span className="text-[10px] text-on-surface-variant font-label uppercase font-bold text-primary">12:00</span>
-        <span className="text-[10px] text-on-surface-variant font-label uppercase">18:00</span>
-        <span className="text-[10px] text-on-surface-variant font-label uppercase">23:55</span>
+      <div className="text-center text-xs text-on-surface-variant">
+        <span>Rango de horas procesadas: {firstTime} - {lastTime} | {chartData.filter(d => !d.isND).length} datos válidos, {chartData.filter(d => d.isND).length} ND</span>
       </div>
     </section>
   );

@@ -9,9 +9,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
-from sqlalchemy.ext.asyncio import async_engine_from_config
+from sqlalchemy.ext.asyncio import async_engine_from_config, create_async_engine
 
-from app.core.config import get_settings
 from app.core.database import Base
 from app.models.calculation import Calculation
 
@@ -26,6 +25,7 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 # Get settings for database URL
+from app.core.config import get_settings
 settings = get_settings()
 
 
@@ -70,10 +70,9 @@ async def run_async_migrations() -> None:
     """
     Run migrations in 'online' mode with async engine.
     """
-    # Use asyncpg URL
-    connectable = async_engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    # Use the database URL from settings
+    connectable = create_async_engine(
+        settings.database_url,
         poolclass=pool.NullPool,
     )
 
