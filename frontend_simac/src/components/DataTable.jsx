@@ -1,202 +1,215 @@
 import { Download, FileText } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 
+/* ── Column definitions ───────────────────────────────────────── */
 const columns = [
-  { key: 'fecha', label: 'Fecha', width: 'w-[98px]' },
-  { key: 'hora', label: 'Hora', width: 'w-[90px]' },
-  { key: 'temp', label: 'Temp (°C)', width: 'w-[90px]' },
-  { key: 'vel_viento', label: 'Vel. Viento', width: 'w-[110px]' },
-  { key: 'dir_viento', label: 'Dir. Viento', width: 'w-[110px]', hidden: 'hidden xl:table-cell' },
-  { key: 'dir_viento_rosa', label: 'Dir. Rosa', width: 'w-[94px]' },
-  { key: 'presion', label: 'Presión (hPa)', width: 'w-[110px]', hidden: 'hidden lg:table-cell' },
-  { key: 'humedad', label: 'Humedad (%)', width: 'w-[104px]', hidden: 'hidden lg:table-cell' },
-  { key: 'ppt_cincom', label: 'Precip. (mm)', width: 'w-[110px]', hidden: 'hidden xl:table-cell' },
-  { key: 'rad_solar', label: 'Rad. Solar (W/m²)', width: 'w-[130px]', hidden: 'hidden xl:table-cell' },
-  { key: 'evt_cincom', label: 'Evapotrans. (mm)', width: 'w-[130px]', hidden: 'hidden xl:table-cell' },
-  { key: 'method', label: 'Método', width: 'w-[110px]' },
+  { key: 'fecha',         label: 'Fecha',             width: 'w-[100px]' },
+  { key: 'hora',          label: 'Hora',              width: 'w-[80px]',  mono: true },
+  { key: 'temp',          label: 'Temp (°C)',         width: 'w-[90px]' },
+  { key: 'vel_viento',    label: 'Vel. Viento',       width: 'w-[100px]' },
+  { key: 'dir_viento',    label: 'Dir. Viento',       width: 'w-[100px]', hidden: 'hidden xl:table-cell' },
+  { key: 'dir_viento_rosa', label: 'Dir. Rosa',       width: 'w-[88px]' },
+  { key: 'presion',       label: 'Presión (hPa)',     width: 'w-[110px]', hidden: 'hidden lg:table-cell' },
+  { key: 'humedad',       label: 'Humedad (%)',       width: 'w-[104px]', hidden: 'hidden lg:table-cell' },
+  { key: 'ppt_cincom',    label: 'Precip. (mm)',      width: 'w-[106px]', hidden: 'hidden xl:table-cell' },
+  { key: 'rad_solar',     label: 'Rad. Solar (W/m²)', width: 'w-[130px]', hidden: 'hidden xl:table-cell' },
+  { key: 'evt_cincom',    label: 'Evapotrans. (mm)',  width: 'w-[130px]', hidden: 'hidden xl:table-cell' },
+  { key: 'method',        label: 'Método',            width: 'w-[140px]' },
 ];
 
+/* ── Helpers ──────────────────────────────────────────────────── */
 function formatValue(key, value) {
-  if (typeof value === 'number') {
-    return value.toFixed(2);
-  }
-  return value ?? '-';
+  if (typeof value === 'number') return value.toFixed(2);
+  return value ?? '—';
 }
 
-function escapeCsvValue(value) {
+function methodBadgeClass(method) {
+  if (method === 'linear_interpolation') return 'badge-li';
+  if (method === 'direct_previous' || method === 'direct_next') return 'badge-dp';
+  return 'badge-nd';
+}
+
+function escapeCsv(value) {
   if (value === null || value === undefined) return '';
   const text = String(value);
-  if (/[\n",]/.test(text)) {
-    return `"${text.replace(/"/g, '""')}"`;
-  }
-  return text;
+  return /[[\n",]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-function downloadReport(data) {
-  if (!data || data.length === 0) return;
-
-  const headers = columns.map((column) => column.label);
-  const rows = data.map((row) =>
-    columns.map((column) => escapeCsvValue(row[column.key]))
-  );
-
-  const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'simac-reporte.csv';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+/* ── CSV download ─────────────────────────────────────────────── */
+function downloadCsv(data) {
+  if (!data?.length) return;
+  const headers = columns.map((c) => c.label);
+  const rows    = data.map((row) => columns.map((c) => escapeCsv(row[c.key])));
+  const csv     = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  const blob    = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url     = URL.createObjectURL(blob);
+  const a       = Object.assign(document.createElement('a'), { href: url, download: 'simac-reporte.csv' });
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
 
-function downloadPdfReport(data) {
-  if (!data || data.length === 0) return;
-
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-  const margin = 40;
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const lineHeight = 18;
+/* ── PDF download ─────────────────────────────────────────────── */
+function downloadPdf(data) {
+  if (!data?.length) return;
+  const doc       = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+  const margin    = 36;
+  const pageW     = doc.internal.pageSize.getWidth();
+  const pageH     = doc.internal.pageSize.getHeight();
+  const lineH     = 18;
+  const colWidths = [70, 56, 56, 60, 60, 52, 66, 56, 68, 70, 70, 72];
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
+  doc.setFontSize(17);
+  doc.setTextColor('#1a365d');
   doc.text('SIMAC — Informe de Homogenización', margin, margin + 10);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor('#4b5563');
-  doc.text(`Registros procesados: ${data.length}`, margin, margin + 30);
-  doc.text(`Generado: ${new Date().toLocaleString()}`, margin, margin + 45);
+  doc.setFontSize(9);
+  doc.setTextColor('#475569');
+  doc.text(`Registros procesados: ${data.length}`, margin, margin + 28);
+  doc.text(`Generado: ${new Date().toLocaleString('es-CO')}`, margin, margin + 42);
 
-  const tableTop = margin + 65;
-  const columnWidths = [70, 58, 58, 62, 62, 54, 66, 58, 70, 70, 70, 74];
-  const startX = margin;
-  let currentY = tableTop;
+  let y = margin + 62;
 
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor('#111827');
+  const drawHeaderRow = () => {
+    let x = margin;
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor('#111827');
+    columns.forEach((c, i) => { doc.text(c.label, x, y); x += colWidths[i] || 60; });
+    y += lineH;
+    doc.setDrawColor(200);
+    doc.line(margin, y - 12, pageW - margin, y - 12);
+    doc.setFont('helvetica', 'normal');
+  };
 
-  let currentX = startX;
-  columns.forEach((column, index) => {
-    doc.text(column.label, currentX, currentY);
-    currentX += columnWidths[index] || 60;
-  });
-
-  currentY += lineHeight;
-  doc.setDrawColor(220);
-  doc.line(startX, currentY - 12, pageWidth - margin, currentY - 12);
-  doc.setFont('helvetica', 'normal');
+  drawHeaderRow();
 
   data.forEach((row) => {
-    if (currentY > pageHeight - margin) {
+    if (y > pageH - margin) {
       doc.addPage();
-      currentY = margin + 40;
-      currentX = startX;
-      doc.setFont('helvetica', 'bold');
-      columns.forEach((column, index) => {
-        doc.text(column.label, currentX, currentY);
-        currentX += columnWidths[index] || 60;
-      });
-      currentY += lineHeight;
-      doc.setDrawColor(220);
-      doc.line(startX, currentY - 12, pageWidth - margin, currentY - 12);
-      doc.setFont('helvetica', 'normal');
+      y = margin + 40;
+      drawHeaderRow();
     }
-
-    currentX = startX;
-    columns.forEach((column, index) => {
-      const value = formatValue(column.key, row[column.key]);
-      const text = typeof value === 'string' ? value : String(value);
-      const wrapped = doc.splitTextToSize(text, columnWidths[index] - 4);
-      doc.text(wrapped, currentX, currentY);
-      currentX += columnWidths[index] || 60;
+    let x = margin;
+    columns.forEach((c, i) => {
+      const val  = formatValue(c.key, row[c.key]);
+      const text = String(val);
+      doc.text(doc.splitTextToSize(text, colWidths[i] - 4), x, y);
+      x += colWidths[i] || 60;
     });
-    currentY += lineHeight;
+    y += lineH;
   });
 
   doc.save('simac-reporte.pdf');
 }
 
+/* ── Component ────────────────────────────────────────────────── */
 export default function DataTable({ data = [] }) {
   return (
-    <section className="bg-white rounded-xl editorial-shadow overflow-hidden border border-surface-container">
-      <div className="p-6 border-b border-surface-container-low flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
-        <div>
-          <h3 className="text-lg font-bold font-headline text-primary">Datos Procesados</h3>
-          <p className="text-sm text-on-surface-variant mt-1">Resultados detallados del proceso de homogenización.</p>
-          <p className="text-sm text-on-surface-variant mt-1">Registros: {data.length}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={data.length === 0}
-            onClick={() => downloadReport(data)}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-              data.length === 0
-                ? 'border-surface-container text-on-surface-variant cursor-not-allowed bg-surface'
-                : 'border-surface-container text-primary-fixed-dim hover:border-secondary hover:text-primary'
-            }`}
-          >
-            <Download className="w-4 h-4" />
-            CSV
-          </button>
-          <button
-            type="button"
-            disabled={data.length === 0}
-            onClick={() => downloadPdfReport(data)}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-              data.length === 0
-                ? 'border-surface-container text-on-surface-variant cursor-not-allowed bg-surface'
-                : 'border-surface-container text-secondary hover:border-secondary hover:text-secondary'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            PDF
-          </button>
-        </div>
-      </div>
+    <section className="simac-card simac-card-accent p-6">
+      <div className="relative z-10">
 
-      <div className="overflow-x-auto">
-        <table className="min-w-[1100px] w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-surface-container-low text-[11px] uppercase tracking-[0.14em] text-on-surface-variant">
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  className={`px-4 py-3 ${column.width} ${column.hidden || ''} font-semibold font-label text-left`}
-                >
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-surface-container-low text-sm text-on-surface-variant">
-            {data.length > 0 ? (
-              data.map((row, index) => (
-                <tr key={index} className="hover:bg-surface-container-low transition-colors group text-on-surface">
-                  {columns.map((column) => (
-                    <td
-                      key={column.key}
-                      className={`px-4 py-3 ${column.width} ${column.hidden || ''} ${column.key === 'method' ? 'font-semibold text-primary' : ''} ${column.key === 'hora' ? 'font-mono' : ''}`}
-                    >
-                      {formatValue(column.key, row[column.key])}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : (
+        {/* Header row */}
+        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="font-display text-2xl font-bold text-[#1a365d]">Datos Procesados</h3>
+            <p className="mt-1.5 text-sm text-[#64748b]">
+              Registros homogeneizados — descarga en PDF o CSV
+            </p>
+          </div>
+
+          {/* Buttons */}
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={data.length === 0}
+              onClick={() => downloadCsv(data)}
+              className={[
+                'inline-flex items-center gap-2 rounded-full border border-[#cbd5e1]',
+                'bg-[#eef4fb] px-4 py-2 text-sm font-semibold text-[#1a365d] transition',
+                data.length === 0 ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#dbe7f5]',
+              ].join(' ')}
+            >
+              <Download className="h-4 w-4" />
+              CSV
+            </button>
+
+            <button
+              type="button"
+              disabled={data.length === 0}
+              onClick={() => downloadPdf(data)}
+              className={[
+                'inline-flex items-center gap-2 rounded-full border-0',
+                'bg-[#2d6a4f] px-4 py-2 text-sm font-semibold text-white',
+                'shadow-[0_4px_14px_rgba(45,106,79,0.32)] transition',
+                data.length === 0 ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#235741]',
+              ].join(' ')}
+            >
+              <FileText className="h-4 w-4" />
+              PDF
+            </button>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto rounded-[22px] border border-[#eef1f6] bg-white shadow-sm">
+          <table className="min-w-[1100px] w-full border-collapse text-left text-sm">
+            <thead className="bg-[#f5f8fb] text-[11px] uppercase tracking-[0.16em] text-[#64748b]">
               <tr>
-                <td colSpan={columns.length} className="px-4 py-8 text-center text-on-surface-variant">
-                  No hay datos disponibles
-                </td>
+                {columns.map((col) => (
+                  <th
+                    key={col.key}
+                    className={`px-4 py-3 font-semibold ${col.width} ${col.hidden ?? ''}`}
+                  >
+                    {col.label}
+                  </th>
+                ))}
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+
+            <tbody>
+              {data.length > 0 ? (
+                data.map((row, idx) => (
+                  <tr
+                    key={idx}
+                    className={idx % 2 === 0 ? 'bg-[#f7f9fb]' : 'bg-white'}
+                  >
+                    {columns.map((col) => (
+                      <td
+                        key={col.key}
+                        className={[
+                          'px-4 py-3 align-top',
+                          col.width,
+                          col.hidden ?? '',
+                          col.mono ? 'font-mono-data text-[#1e293b]' : 'text-[#334155]',
+                          col.key === 'temp' && row[col.key] === 'ND' ? 'font-semibold text-[#9d2235]' : '',
+                        ].join(' ')}
+                      >
+                        {col.key === 'method' ? (
+                          <span className={methodBadgeClass(row[col.key])}>
+                            {row[col.key]}
+                          </span>
+                        ) : (
+                          formatValue(col.key, row[col.key])
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-[#64748b]">
+                    No hay datos disponibles. Carga un archivo para ver los resultados.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
       </div>
     </section>
   );

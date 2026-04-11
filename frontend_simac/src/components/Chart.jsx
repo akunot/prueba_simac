@@ -1,97 +1,154 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer, Legend,
+} from 'recharts';
+
+/* ── Custom ND dot ─────────────────────────────────────────────── */
+function NdDot({ cx, cy }) {
+  return (
+    <g>
+      {/* outer halo */}
+      <circle cx={cx} cy={cy} r={11} fill="#fee2e2" opacity={0.6} />
+      {/* inner ring */}
+      <circle cx={cx} cy={cy} r={6}  fill="#fecaca" />
+      {/* center */}
+      <circle cx={cx} cy={cy} r={3}  fill="#dc2626" />
+    </g>
+  );
+}
+
+/* ── Custom regular dot ────────────────────────────────────────── */
+function ValidDot({ cx, cy }) {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={5} fill="#1a365d" stroke="white" strokeWidth={2} />
+    </g>
+  );
+}
 
 export default function Chart({ data = [] }) {
-  // Transform processed data to chart format using fecha and hora fields
-  const chartData = data.map((item) => {
-    // Format time label from hora field
-    const timeLabel = item.hora ? item.hora.substring(0, 5) : ''; // HH:MM
-    return {
-      time: timeLabel,
-      temp: typeof item.temp === 'number' ? item.temp : null,
-      isND: item.temp === 'ND' || item.method === 'nd',
-      method: item.method,
-    };
-  });
+  /* Prepare series */
+  const chartData = data.map((item) => ({
+    time:   item.hora ? item.hora.substring(0, 5) : '',
+    temp:   typeof item.temp === 'number' ? item.temp : null,
+    isND:   item.temp === 'ND' || item.method === 'nd',
+    method: item.method,
+  }));
 
-  // Calculate temperature range
-  const validTemps = data.filter(d => typeof d.temp === 'number').map(d => d.temp);
-  const minTemp = validTemps.length > 0 ? Math.floor(Math.min(...validTemps)) : 0;
-  const maxTemp = validTemps.length > 0 ? Math.ceil(Math.max(...validTemps)) : 30;
-
-  // Get first and last time for range
-  const firstTime = chartData[0]?.time || '';
-  const lastTime = chartData[chartData.length - 1]?.time || '';
+  const validTemps = data.filter((d) => typeof d.temp === 'number').map((d) => d.temp);
+  const minTemp    = validTemps.length > 0 ? Math.floor(Math.min(...validTemps)) : 0;
+  const maxTemp    = validTemps.length > 0 ? Math.ceil(Math.max(...validTemps))  : 30;
+  const firstTime  = chartData[0]?.time ?? '';
+  const lastTime   = chartData[chartData.length - 1]?.time ?? '';
 
   return (
-    <section className="bg-white rounded-xl p-8 editorial-shadow overflow-hidden">
-      <div className="flex justify-between items-end mb-8">
+    /* ── Chart card ──────────────────────────────────────────── */
+    <section
+      className="relative overflow-hidden rounded-[32px] border border-[#e4ebf4] p-6 shadow-[0_24px_60px_rgba(26,54,93,0.09)]"
+      style={{
+        background: 'linear-gradient(160deg, #eef4fb 0%, #f0f4f8 100%)',
+      }}
+    >
+      {/* top accent stripe */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-[#2d6a4f] via-transparent to-[#1a365d] opacity-80" />
+
+      {/* ── Header row ──────────────────────────────────────── */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h3 className="text-xl font-bold font-headline text-primary mb-1">
-            Visualización de Homogenización
+          <p className="simac-label">Visualización de Homogenización</p>
+          <h3 className="font-display mt-2 text-2xl font-bold text-[#1a365d]">
+            Tendencia de temperatura
           </h3>
-          <p className="text-sm text-on-surface-variant font-body">
-            Datos homogenizados cada 5 minutos - Rango: {firstTime} a {lastTime}
+          <p className="mt-1.5 text-sm text-[#475569]">
+            Datos homogeneizados cada 5 min — rango {firstTime} a {lastTime}
           </p>
         </div>
-        <div className="flex gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-primary"></div>
-            <span className="text-xs font-medium text-primary">Temperatura</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-error"></div>
-            <span className="text-xs font-medium text-error">Sin datos (ND)</span>
+
+        {/* KPI pills */}
+        <div className="rounded-[20px] border border-[#d9e2ef] bg-white/90 px-5 py-4 shadow-[0_12px_28px_rgba(26,54,93,0.07)]">
+          <p className="mb-2.5 text-[10px] uppercase tracking-[0.3em] text-[#64748b]">Indicadores</p>
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full bg-[#d8f3dc] px-4 py-1.5 text-sm font-semibold text-[#2d6a4f]">
+              Registros Totales: {data.length}
+            </span>
+            <span className="rounded-full bg-[#eef4fb] px-4 py-1.5 text-sm font-semibold text-[#1a365d]">
+              Datos Válidos: {validTemps.length}
+            </span>
           </div>
         </div>
       </div>
-      
-      <div className="h-80 w-full mb-4">
+
+      {/* ── Recharts area ────────────────────────────────────── */}
+      <div className="mt-8 h-96 w-full">
         {chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#c4c6cf" opacity={0.3} />
-              <XAxis 
-                dataKey="time" 
-                tick={{ fontSize: 11, fill: '#43474e' }} 
-                tickLine={true}
-                axisLine={{ stroke: '#c4c6cf' }}
+            <LineChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 10 }}>
+              <defs>
+                <linearGradient id="lineGradient" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%"   stopColor="#2563eb" />
+                  <stop offset="100%" stopColor="#1a365d" />
+                </linearGradient>
+                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%"   stopColor="#2563eb" stopOpacity={0.08} />
+                  <stop offset="100%" stopColor="#2563eb" stopOpacity={0.01} />
+                </linearGradient>
+              </defs>
+
+              <CartesianGrid strokeDasharray="3 3" stroke="#c4c6cf" opacity={0.22} />
+
+              <XAxis
+                dataKey="time"
+                tick={{ fontSize: 11, fill: '#475569', fontFamily: 'DM Mono' }}
+                tickLine={false}
+                axisLine={{ stroke: '#cbd5e1' }}
                 interval="preserveStartEnd"
               />
-              <YAxis 
+              <YAxis
                 domain={[minTemp - 2, maxTemp + 2]}
-                tick={{ fontSize: 11, fill: '#43474e' }} 
-                tickLine={true}
-                axisLine={{ stroke: '#c4c6cf' }}
-                tickFormatter={(value) => `${value}°C`}
-                label={{ value: 'Temperatura (°C)', angle: -90, position: 'insideLeft', fill: '#43474e' }}
+                tick={{ fontSize: 11, fill: '#475569' }}
+                tickLine={false}
+                axisLine={{ stroke: '#cbd5e1' }}
+                tickFormatter={(v) => `${v}°C`}
+                label={{
+                  value: 'Temperatura (°C)',
+                  angle: -90,
+                  position: 'insideLeft',
+                  fill: '#475569',
+                  fontSize: 11,
+                  offset: 0,
+                }}
               />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: '#1a365d', 
-                  border: 'none', 
-                  borderRadius: '8px',
-                  color: '#ffffff'
+
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#1a365d',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  borderRadius: '14px',
+                  color: '#ffffff',
+                  fontFamily: 'DM Sans',
                 }}
                 labelStyle={{ color: '#ffffff', fontSize: 12, fontWeight: 600 }}
                 itemStyle={{ color: '#ffffff', fontSize: 12 }}
-                formatter={(value, name, props) => {
-                  if (props.payload.isND) return ['Sin datos', 'ND'];
+                formatter={(value, _name, props) => {
+                  if (props.payload?.isND) return ['Sin datos', 'ND'];
                   return [`${value}°C`, 'Temperatura'];
                 }}
                 labelFormatter={(label) => `Hora: ${label}`}
               />
-              <Legend />
+              <Legend
+                wrapperStyle={{ color: '#475569', fontSize: 12, fontFamily: 'DM Sans' }}
+              />
+
               <Line
                 type="monotone"
                 dataKey="temp"
-                stroke="#002045"
-                strokeWidth={2}
+                stroke="url(#lineGradient)"
+                strokeWidth={2.8}
+                fill="url(#areaGradient)"
                 dot={(props) => {
                   const { cx, cy, payload } = props;
-                  if (payload.isND) {
-                    return <circle key={`dot-${cx}`} cx={cx} cy={cy} r={4} fill="#dc2626" strokeWidth={0} />;
-                  }
-                  return <circle key={`dot-${cx}`} cx={cx} cy={cy} r={3} fill="#002045" strokeWidth={0} />;
+                  if (payload.isND) return <NdDot   key={`nd-${cx}`}    cx={cx} cy={cy} />;
+                  return              <ValidDot key={`valid-${cx}`} cx={cx} cy={cy} />;
                 }}
                 connectNulls={false}
                 name="Temperatura"
@@ -99,15 +156,19 @@ export default function Chart({ data = [] }) {
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="h-full flex items-center justify-center text-on-surface-variant">
-            <p className="text-sm">No hay datos disponibles. Carga archivos para procesar.</p>
+          <div className="flex h-full items-center justify-center">
+            <p className="text-sm text-[#64748b]">
+              No hay datos disponibles. Carga un archivo para generar la gráfica.
+            </p>
           </div>
         )}
       </div>
-      
-      <div className="text-center text-xs text-on-surface-variant">
-        <span>Rango de horas procesadas: {firstTime} - {lastTime} | {chartData.filter(d => !d.isND).length} datos válidos, {chartData.filter(d => d.isND).length} ND</span>
-      </div>
+
+      {data.length > 0 && (
+        <p className="mt-5 text-center text-xs text-[#64748b]">
+          Los puntos en rojo indican registros sin datos (ND). La línea conecta únicamente valores válidos.
+        </p>
+      )}
     </section>
   );
 }

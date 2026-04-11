@@ -1,29 +1,123 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  * {
-    @apply border-outline;
+  :root {
+    --navy:        #1a365d;
+    --green:       #2d6a4f;
+    --green-light: #eef7f3;
+    --green-mid:   #d8f3dc;
+    --cream:       #fffdfa;
+    --fog:         #f0f4f8;
+    --slate:       #475569;
+    --muted:       #64748b;
+    --card-border: #dde6ef;
+    --red-accent:  #9d2235;
+    --red-light:   #fff1f2;
+    --blue-light:  #eef4fb;
+    --shadow-card: 0 20px 50px rgba(26, 54, 93, 0.09);
+    --shadow-deep: 0 30px 80px rgba(26, 54, 93, 0.12);
   }
 
-  html {
-    min-height: 100%;
-  }
+  html { min-height: 100%; }
 
   body {
-    @apply min-h-screen bg-background font-body text-on-surface antialiased;
+    @apply min-h-screen antialiased;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--navy);
+    background-color: var(--fog);
+    background-image:
+      radial-gradient(circle at 8% 15%,  rgba(45, 106, 79, 0.09),  transparent 30%),
+      radial-gradient(circle at 92% 80%, rgba(26, 54, 93, 0.06),   transparent 28%);
   }
 
-  #root {
-    min-height: 100%;
-  }
+  #root { min-height: 100%; }
 }
 
 @layer utilities {
-  .editorial-shadow {
-    box-shadow: 0 12px 24px rgba(25, 28, 30, 0.04);
+  /* ── Fonts ─────────────────────────────────────── */
+  .font-display    { font-family: 'Fraunces', serif; }
+  .font-mono-data  { font-family: 'DM Mono', monospace; }
+
+  /* ── Card shell ─────────────────────────────────── */
+  .simac-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--cream);
+    border-radius: 28px;
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow-card);
   }
+
+  /* coffee-weave texture */
+  .simac-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgba(45, 106, 79, 0.012) 0,
+      rgba(45, 106, 79, 0.012) 1px,
+      transparent 0,
+      transparent 50%
+    );
+    background-size: 18px 18px;
+    pointer-events: none;
+    border-radius: 28px;
+    z-index: 0;
+  }
+
+  /* top accent stripe */
+  .simac-card-accent::after {
+    content: '';
+    position: absolute;
+    inset-x: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--green), transparent 65%);
+  }
+
+  /* ── Section label ──────────────────────────────── */
+  .simac-label {
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  /* ── Glass surface ──────────────────────────────── */
+  .glass {
+    background: rgba(255, 253, 250, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+  }
+
+  /* ── 3-D scene ──────────────────────────────────── */
+  .perspective-scene {
+    perspective: 1600px;
+    perspective-origin: 50% 0%;
+  }
+  .depth-layer {
+    transform: rotateX(1.5deg) translateZ(0);
+    transform-style: preserve-3d;
+    transition: transform 0.4s ease;
+  }
+  .depth-layer:hover { transform: rotateX(0deg); }
+
+  /* ── Pulse animation ────────────────────────────── */
+  .pulse-dot { animation: pulse-ring 1.8s ease-in-out infinite; }
+  @keyframes pulse-ring {
+    0%, 100% { opacity: 1;   transform: scale(1);    }
+    50%       { opacity: 0.4; transform: scale(1.45); }
+  }
+
+  /* ── Method badges ──────────────────────────────── */
+  .badge-li { @apply inline-flex rounded-full bg-[#d8f3dc] px-3 py-0.5 text-[11px] font-semibold text-[#2d6a4f]; }
+  .badge-dp { @apply inline-flex rounded-full bg-[#eef4fb] px-3 py-0.5 text-[11px] font-semibold text-[#1a365d]; }
+  .badge-nd { @apply inline-flex rounded-full border border-[#f5c2c7] bg-[#fff1f2] px-3 py-0.5 text-[11px] font-semibold text-[#9d2235]; }
 }
